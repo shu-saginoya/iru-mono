@@ -68,11 +68,17 @@ pnpm dev
 
 ### DB 作成
 
-[DB仕様書](docs/DB_SCHEMA.md) の SQL と RLS 方針を適用してください。
+[DB仕様書](docs/DB_SCHEMA.md) を参照し、`supabase/migrations` のマイグレーションを順に適用してください。
 
 ## デプロイ
 
 Vercel にデプロイします。Project Settings に環境変数を設定し、ビルドコマンド `pnpm build` を実行します。
+
+### 完了アイテムの自動削除
+
+Supabase にマイグレーションを適用すると、Supabase Cron に削除ジョブが登録されます。毎日 02:00 UTC に、完了から30日以上経過したアイテムを削除します。実行履歴は Supabase ダッシュボードの Integrations → Cron で確認してください。
+
+ジョブ登録には `pg_cron` を有効化し、すべてのアイテムを削除できる DB 管理者でマイグレーションを実行する必要があります。ジョブの失敗や DB の停止中は削除されず、復旧後の次回実行時に対象となります。実行履歴は自動削除されないため、定期的に確認・整理してください。
 
 Google ログイン後に意図しない URL へリダイレクトされる場合は、Supabase の Site URL / Redirect URLs と、Google Cloud Console のリダイレクト URI（Supabase の callback URL）の設定を確認してください。
 

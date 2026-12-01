@@ -133,6 +133,8 @@ create table public.list_invitations (
 create index list_members_user_id_idx on public.list_members(user_id);
 create index items_list_id_idx on public.items(list_id);
 create index items_created_at_idx on public.items(created_at);
+create index items_completed_at_idx on public.items(completed_at)
+  where is_completed = true;
 create index list_invitations_email_idx on public.list_invitations(lower(email));
 create index list_invitations_list_id_idx on public.list_invitations(list_id);
 create unique index list_invitations_pending_unique_idx
@@ -153,12 +155,13 @@ create unique index list_invitations_pending_unique_idx
 - 同じリストのメンバー同士は互いのプロフィール（`users`）を閲覧できる
 - サービスロールキーはサーバー専用にする
 
+Supabase Cron は毎日 02:00 UTC に、完了から30日以上経過したアイテムを削除します。ジョブは DB マイグレーションで登録し、DB 管理者権限で実行します。
+
 ## 6. 将来の拡張
 
 - tags、item_tags
 - 役割・権限テーブル
 - Realtime 用の詳細設計
-- 完了アイテムの自動削除ジョブ
 
 詳細な機能の対象外は [プロダクト仕様](SPEC.md) に集約する。
 

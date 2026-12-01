@@ -86,7 +86,7 @@ await supabase.auth.signInWithOAuth({
 
 - 未完了から完了にすると `completedAt` を現在時刻にする
 - 完了から未完了に戻すと `completedAt` を null にする
-- 完了済みアイテムの自動削除は MVP では行わない
+- 完了済みアイテムは完了から30日以上経過後、定期ジョブで自動削除する
 - 完了済みアイテムを手動削除しようとした場合は `409 COMPLETED_ITEM_CANNOT_BE_DELETED`
 
 ## 6. 共通ステータス
