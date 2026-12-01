@@ -81,6 +81,19 @@ Google OAuthとSupabaseを含む環境で、リリース前に以下を確認し
 - 未完了と完了済みを切り替えて表示できる
 - 未完了アイテムは、確認ダイアログを承認した場合だけ削除できる
 - 完了済みアイテムを削除すると`409 COMPLETED_ITEM_CANNOT_BE_DELETED`になる
+- Supabase Cron の実行後、30日以上前の完了アイテムだけが削除される
+
+### 自動削除の DB テスト
+
+Supabase CLI と Docker を用意し、検証専用の作業コピーで以下を実行する。本番 DB や共有 DB では実行しない。
+
+```powershell
+supabase init
+supabase start
+supabase test db
+```
+
+登録されたジョブの SQL を実行し、30日ちょうど・30日未満・未完了の境界を確認する。定期実行そのものは Supabase Cron の実行履歴で確認する。
 
 ### UI
 

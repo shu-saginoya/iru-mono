@@ -13,6 +13,7 @@
 | UI              | Tailwind CSS                             | 追加設定を少なくする                  |
 | 認証            | Supabase Auth（Google OAuth）            | パスワードと OAuth の実装を外部化する |
 | DB              | Supabase PostgreSQL                      | DB 運用を外部化する                   |
+| 定期処理        | Supabase Cron（pg_cron）                 | 完了アイテムを定期削除する            |
 | DB クライアント | `@supabase/ssr`、`@supabase/supabase-js` | Next.js と Supabase Auth に対応する   |
 | 入力検証        | Zod                                      | API 入力を一元検証する                |
 | サーバー状態    | TanStack Query                           | 取得、キャッシュ、更新を一元管理する  |
@@ -72,7 +73,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 4. RLS と招待リンク発行・承認、メンバー除外
 5. アイテム CRUD と完了切り替え
 6. TanStack Query による楽観的 UI、キャッシュ、画面内の状態更新
-7. 後から必要性を確認して Realtime、タグ、プッシュ通知、削除ジョブを追加
+7. 後から必要性を確認して Realtime、タグ、プッシュ通知を追加
 
 ## 8. 開発ルール
 
