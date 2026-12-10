@@ -147,7 +147,7 @@ E2Eテストは未導入です。導入時はPlaywrightを使い、Google OAuth�
 
 `pnpm test` または `pnpm dev` でモジュール解決エラーが出た場合は、依存関係を再構築する。
 
-Node.js のバージョンは Volta で `24.13.0` に固定している。
+Node.js のバージョンは Volta で `24.15.0` に固定している。
 
 ```powershell
 node -v
