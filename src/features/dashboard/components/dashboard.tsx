@@ -211,6 +211,10 @@ export function Dashboard({
     const isEditing = Boolean(editingItem);
     const modalGeneration = itemModalGeneration.current;
     const title = itemTitle;
+    if (!title.trim()) {
+      setItemError("商品名を入力してください");
+      return;
+    }
     const listName = lists.find((list) => list.id === itemListId)?.name ?? "";
     if (!isEditing) {
       setIsItemModalOpen(false);
