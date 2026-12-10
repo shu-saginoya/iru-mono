@@ -70,8 +70,7 @@ export function Dashboard({
   const savedListId =
     typeof window === "undefined" ? null : localStorage.getItem(lastListKey);
   const activeListId =
-    selectedListId &&
-    selectableLists.some((list) => list.id === selectedListId)
+    selectedListId && selectableLists.some((list) => list.id === selectedListId)
       ? selectedListId
       : selectableLists.some((list) => list.id === savedListId)
         ? (savedListId ?? "")
@@ -255,7 +254,9 @@ export function Dashboard({
       });
     } catch (cause) {
       setItemError(
-        cause instanceof Error ? cause.message : "アイテムを削除できませんでした",
+        cause instanceof Error
+          ? cause.message
+          : "アイテムを削除できませんでした",
       );
     }
   }
@@ -278,7 +279,9 @@ export function Dashboard({
       });
     } catch (cause) {
       setListError(
-        cause instanceof Error ? cause.message : "リスト名を変更できませんでした",
+        cause instanceof Error
+          ? cause.message
+          : "リスト名を変更できませんでした",
       );
     }
   }
@@ -338,7 +341,9 @@ export function Dashboard({
       });
     } catch (cause) {
       setListError(
-        cause instanceof Error ? cause.message : "メンバーを除外できませんでした",
+        cause instanceof Error
+          ? cause.message
+          : "メンバーを除外できませんでした",
       );
     }
   }
@@ -365,7 +370,9 @@ export function Dashboard({
       setSelectedListId(leavingListId);
       setIsListModalOpen(true);
       setListError(
-        cause instanceof Error ? cause.message : "リストから退会できませんでした",
+        cause instanceof Error
+          ? cause.message
+          : "リストから退会できませんでした",
       );
     }
   }
@@ -421,6 +428,15 @@ export function Dashboard({
 
   return (
     <main className="app-shell">
+      <div className="save-status" role="status">
+        {mutations.saveStatus === "saving"
+          ? "保存中…"
+          : mutations.saveStatus === "saved"
+            ? "保存完了"
+            : mutations.saveStatus === "error"
+              ? "保存が失敗しました"
+              : ""}
+      </div>
       <header className="topbar">
         <div className="brand">
           <button
@@ -582,7 +598,12 @@ export function Dashboard({
           members={members}
           editedListName={effectiveEditedListName}
           memberEmail={memberEmail}
-          listError={listError || (detailsQuery.error instanceof Error ? detailsQuery.error.message : "")}
+          listError={
+            listError ||
+            (detailsQuery.error instanceof Error
+              ? detailsQuery.error.message
+              : "")
+          }
           inviteMessage={inviteMessage}
           invitationUrl={invitationUrl}
           isSavingList={isSavingList}

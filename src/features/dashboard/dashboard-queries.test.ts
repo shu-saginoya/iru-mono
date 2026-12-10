@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import * as itemCache from "./item-cache";
 import {
+  dashboardMutationKeys,
   dashboardQueryKeys,
   fetchAllItems,
+  getSaveStatus,
   persistItemsFromQueryCache,
   rollbackItemCreate,
   rollbackItemDelete,
@@ -27,6 +29,69 @@ describe("dashboard query keys", () => {
     expect(dashboardQueryKeys.items("user-a", "list-1")).not.toEqual(
       dashboardQueryKeys.items("user-a", "list-2"),
     );
+  });
+});
+
+describe("save status", () => {
+  it("shows saving while any operation is pending", () => {
+    expect(getSaveStatus(["success", "pending", "error"])).toBe("saving");
+  });
+
+  it("shows the latest operation's result once all operations settle", () => {
+    expect(getSaveStatus([])).toBeNull();
+    expect(getSaveStatus(["error", "success"])).toBe("saved");
+    expect(getSaveStatus(["success", "error"])).toBe("error");
+  });
+
+  it("tracks concurrent mutations for the current user until they settle", async () => {
+    const queryClient = new QueryClient();
+    const cache = queryClient.getMutationCache();
+    let finishFirst!: () => void;
+    let finishSecond!: () => void;
+    let finishOtherUser!: () => void;
+    const first = new Promise<void>((resolve) => {
+      finishFirst = resolve;
+    });
+    const second = new Promise<void>((resolve) => {
+      finishSecond = resolve;
+    });
+    const otherUser = new Promise<void>((resolve) => {
+      finishOtherUser = resolve;
+    });
+    const firstMutation = cache.build(queryClient, {
+      mutationKey: dashboardMutationKeys.toggleItem("user-a"),
+      mutationFn: () => first,
+    });
+    const secondMutation = cache.build(queryClient, {
+      mutationKey: dashboardMutationKeys.members("user-a"),
+      mutationFn: () => second,
+    });
+    const otherUserMutation = cache.build(queryClient, {
+      mutationKey: dashboardMutationKeys.lists("user-b"),
+      mutationFn: () => otherUser,
+    });
+    const getStatus = () =>
+      getSaveStatus(
+        cache
+          .findAll({ mutationKey: dashboardMutationKeys.all("user-a") })
+          .map((mutation) => mutation.state.status),
+      );
+
+    const firstResult = firstMutation.execute(undefined);
+    const secondResult = secondMutation.execute(undefined);
+    const otherUserResult = otherUserMutation.execute(undefined);
+    expect(getStatus()).toBe("saving");
+
+    finishFirst();
+    await firstResult;
+    expect(getStatus()).toBe("saving");
+
+    finishSecond();
+    await secondResult;
+    expect(getStatus()).toBe("saved");
+    finishOtherUser();
+    await otherUserResult;
+    queryClient.clear();
   });
 });
 
