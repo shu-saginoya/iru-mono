@@ -5,6 +5,7 @@ import {
   useMutationState,
   useQuery,
   useQueryClient,
+  type MutationStatus,
   type QueryClient,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -42,17 +43,28 @@ export const dashboardQueryKeys = {
 };
 
 export const dashboardMutationKeys = {
+  all: (userId: string) => ["dashboard", userId, "mutations"] as const,
   lists: (userId: string) =>
-    ["dashboard", userId, "mutations", "lists"] as const,
+    [...dashboardMutationKeys.all(userId), "lists"] as const,
   items: (userId: string) =>
-    ["dashboard", userId, "mutations", "items"] as const,
+    [...dashboardMutationKeys.all(userId), "items"] as const,
   saveItem: (userId: string) =>
     [...dashboardMutationKeys.items(userId), "save"] as const,
   toggleItem: (userId: string) =>
     [...dashboardMutationKeys.items(userId), "toggle"] as const,
   deleteItem: (userId: string) =>
     [...dashboardMutationKeys.items(userId), "delete"] as const,
+  members: (userId: string) =>
+    [...dashboardMutationKeys.all(userId), "members"] as const,
 };
+
+export function getSaveStatus(statuses: readonly MutationStatus[]) {
+  if (statuses.includes("pending")) return "saving";
+  const latest = statuses[statuses.length - 1];
+  if (latest === "success") return "saved";
+  if (latest === "error") return "error";
+  return null;
+}
 
 async function getRequestError(response: Response, fallback: string) {
   try {
@@ -368,9 +380,13 @@ export function useItemsQuery(userId: string, listId: string) {
 export function useDashboardMutations(userId: string) {
   const queryClient = useQueryClient();
   const listsKey = dashboardQueryKeys.lists(userId);
+  const mutationStatuses = useMutationState({
+    filters: { mutationKey: dashboardMutationKeys.all(userId) },
+    select: (mutation) => mutation.state.status,
+  });
   const pendingItemIds = useMutationState<unknown>({
     filters: {
-      mutationKey: ["dashboard", userId, "mutations"],
+      mutationKey: dashboardMutationKeys.all(userId),
       status: "pending",
     },
     select: (mutation) => mutation.state.variables,
@@ -692,6 +708,7 @@ export function useDashboardMutations(userId: string) {
   });
 
   const createInvitation = useMutation({
+    mutationKey: dashboardMutationKeys.members(userId),
     mutationFn: ({ listId, email }: { listId: string; email: string }) =>
       requestJson<{ invitation: { url: string } }>(
         `/lists/${listId}/members`,
@@ -705,6 +722,7 @@ export function useDashboardMutations(userId: string) {
   });
 
   const removeMember = useMutation({
+    mutationKey: dashboardMutationKeys.members(userId),
     mutationFn: ({ listId, memberId }: { listId: string; memberId: string }) =>
       requestEmpty(
         `/lists/${listId}/members/${memberId}`,
@@ -801,5 +819,6 @@ export function useDashboardMutations(userId: string) {
     leaveList,
     deleteList,
     pendingItemIds,
+    saveStatus: getSaveStatus(mutationStatuses),
   };
 }

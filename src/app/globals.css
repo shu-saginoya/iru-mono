@@ -85,6 +85,21 @@ button {
   margin: 0 auto;
   padding: 28px 36px;
 }
+.save-status:not(:empty) {
+  position: fixed;
+  z-index: 20;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  background: var(--ink);
+  color: var(--panel);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
 .topbar,
 .content-heading,
 .section-heading,
