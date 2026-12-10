@@ -51,6 +51,7 @@ export function Dashboard({
   const [inviteMessage, setInviteMessage] = useState("");
   const [invitationUrl, setInvitationUrl] = useState("");
   const itemTitleInput = useRef<HTMLInputElement>(null);
+  const itemModalGeneration = useRef(0);
   const queryClient = useQueryClient();
   const lastListKey = `iru-mono:last-list:${userId}`;
   const closeListModal = useCallback(() => {
@@ -109,7 +110,6 @@ export function Dashboard({
     ? editedListName
     : (listDetails?.name ?? editedListName);
   const isCreatingList = mutations.createList.isPending;
-  const isCreatingItem = mutations.saveItem.isPending;
   const isSavingList =
     mutations.updateList.isPending || mutations.deleteList.isPending;
   const isManagingMember =
@@ -119,6 +119,9 @@ export function Dashboard({
   const busyItemIds = mutations.pendingItemIds
     .filter((mutation) => mutation.listId === activeListId)
     .map((mutation) => mutation.itemId);
+  const isSavingItem = Boolean(
+    editingItem && busyItemIds.includes(editingItem.id),
+  );
 
   useEffect(() => {
     if (activeListId) localStorage.setItem(lastListKey, activeListId);
@@ -131,16 +134,20 @@ export function Dashboard({
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      if (!isCreatingItem) setIsItemModalOpen(false);
+      if (!isSavingItem) {
+        itemModalGeneration.current += 1;
+        setIsItemModalOpen(false);
+      }
       if (!isSavingList && !isManagingMember) closeListModal();
       setIsSidebarOpen(false);
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [closeListModal, isCreatingItem, isManagingMember, isSavingList]);
+  }, [closeListModal, isSavingItem, isManagingMember, isSavingList]);
 
   function selectList(listId: string) {
     if (listId.startsWith("optimistic-")) return;
+    itemModalGeneration.current += 1;
     setSelectedListId(listId);
     setIsSidebarOpen(false);
     setError("");
@@ -148,7 +155,8 @@ export function Dashboard({
   }
 
   function openItemModal(item?: Item) {
-    if (itemsQuery.isPending) return;
+    if (itemsQuery.isPending || item?.id.startsWith("optimistic-")) return;
+    itemModalGeneration.current += 1;
     setItemError("");
     setEditingItem(item ?? null);
     setItemTitle(item?.title ?? "");
@@ -158,10 +166,10 @@ export function Dashboard({
   }
 
   function closeItemModal() {
-    if (!isCreatingItem) {
-      setIsItemModalOpen(false);
-      setItemModalListId(null);
-    }
+    if (isSavingItem) return;
+    itemModalGeneration.current += 1;
+    setIsItemModalOpen(false);
+    setItemModalListId(null);
   }
 
   function openListModal() {
@@ -196,37 +204,69 @@ export function Dashboard({
       itemListId !== activeListId ||
       !selectableLists.some((list) => list.id === itemListId) ||
       itemsQuery.isPending ||
-      isCreatingItem
+      isSavingItem
     )
       return;
     setItemError("");
+    const isEditing = Boolean(editingItem);
+    const modalGeneration = itemModalGeneration.current;
+    const title = itemTitle;
+    if (!title.trim()) {
+      setItemError("商品名を入力してください");
+      return;
+    }
+    const listName = lists.find((list) => list.id === itemListId)?.name ?? "";
+    if (!isEditing) {
+      setIsItemModalOpen(false);
+      setItemModalListId(null);
+      setItemTitle("");
+      setQuantity(1);
+    }
+
     try {
       await mutations.saveItem.mutateAsync({
         listId: itemListId,
         item: {
           id: editingItem?.id,
-          title: itemTitle,
+          title,
           quantity,
         },
       });
-      setItemTitle("");
-      setQuantity(1);
-      setEditingItem(null);
-      setItemModalListId(null);
-      setIsItemModalOpen(false);
+      if (isEditing && itemModalGeneration.current === modalGeneration) {
+        setItemTitle("");
+        setQuantity(1);
+        setEditingItem(null);
+        setItemModalListId(null);
+        setIsItemModalOpen(false);
+      }
     } catch (cause) {
-      setItemError(
+      const message =
         cause instanceof Error
           ? cause.message
-          : editingItem
+          : isEditing
             ? "アイテムを編集できませんでした"
-            : "アイテムを追加できませんでした",
-      );
+            : "アイテムを追加できませんでした";
+      if (isEditing && itemModalGeneration.current === modalGeneration) {
+        setItemError(message);
+      } else {
+        const operation = isEditing ? "編集" : "追加";
+        setError((previous) =>
+          [
+            previous,
+            `「${listName}」の「${title}」の${operation}に失敗しました: ${message}`,
+          ].filter(Boolean).join("\n"),
+        );
+      }
     }
   }
 
   async function toggleItem(itemId: string) {
-    if (!activeListId || busyItemIds.includes(itemId)) return;
+    if (
+      !activeListId ||
+      itemId.startsWith("optimistic-") ||
+      busyItemIds.includes(itemId)
+    )
+      return;
     setItemError("");
     try {
       await mutations.toggleItem.mutateAsync({ listId: activeListId, itemId });
@@ -242,6 +282,7 @@ export function Dashboard({
   async function deleteItem(item: Item) {
     if (
       !activeListId ||
+      item.id.startsWith("optimistic-") ||
       busyItemIds.includes(item.id) ||
       !window.confirm(`「${item.title}」を削除しますか？`)
     )
@@ -583,7 +624,7 @@ export function Dashboard({
           itemTitle={itemTitle}
           quantity={quantity}
           itemError={itemError}
-          isCreatingItem={isCreatingItem}
+          isCreatingItem={isSavingItem}
           itemTitleInput={itemTitleInput}
           onClose={closeItemModal}
           onSubmit={saveItem}
